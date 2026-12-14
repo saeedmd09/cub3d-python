@@ -75,12 +75,15 @@ def test_map_adjacent_to_space(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize(
     "color",
-    ["1,2", "1,2,3,4", "a,2,3", "-1,2,3", "256,2,3"],
+    ["1,2", "1,2,3,4", "a,2,3", "-1,2,3", "256,2,3", "1.5,2,3"],
 )
 def test_invalid_color(tmp_path: Path, color: str) -> None:
     path = make_scene(tmp_path, VALID_MAP)
     content = path.read_text(encoding="utf-8")
-    path.write_text(content.replace("F 60,60,70", f"F {color}"), encoding="utf-8")
+    path.write_text(
+        content.replace("F 60,60,70", f"F {color}"),
+        encoding="utf-8",
+    )
 
     with pytest.raises(SceneFormatError):
         parse_scene(path)
@@ -121,7 +124,8 @@ def test_missing_color(tmp_path: Path) -> None:
 def test_invalid_texture_extension(tmp_path: Path) -> None:
     path = make_scene(tmp_path, VALID_MAP)
     content = path.read_text(encoding="utf-8")
-    content = content.replace("NO.png", "NO.jpg")
+    content = content.replace("NO ", "NO ", 1)
+    content = content.replace(".png", ".jpg", 1)
     path.write_text(content, encoding="utf-8")
 
     with pytest.raises(SceneFormatError):
@@ -131,8 +135,12 @@ def test_invalid_texture_extension(tmp_path: Path) -> None:
 def test_missing_texture_file(tmp_path: Path) -> None:
     path = make_scene(tmp_path, VALID_MAP)
     content = path.read_text(encoding="utf-8")
-    content = content.replace("NO.png", "missing.png")
+    first_texture = next(
+        line for line in content.splitlines() if line.startswith("NO ")
+    )
+    content = content.replace(first_texture, f"NO {tmp_path / 'missing.png'}")
     path.write_text(content, encoding="utf-8")
+
     with pytest.raises(SceneFormatError):
         parse_scene(path)
 
@@ -141,3 +149,53 @@ def test_invalid_map_character(tmp_path: Path) -> None:
     rows = ["11111", "1N001", "10021", "10001", "11111"]
     with pytest.raises(SceneFormatError):
         parse_scene(make_scene(tmp_path, rows))
+
+
+@pytest.mark.parametrize(
+    ("direction", "expected"),
+    [
+        ("N", (0.0, -1.0)),
+        ("S", (0.0, 1.0)),
+        ("E", (1.0, 0.0)),
+        ("W", (-1.0, 0.0)),
+    ],
+)
+def test_player_direction(
+    tmp_path: Path,
+    direction: str,
+    expected: tuple[float, float],
+) -> None:
+    rows = ["11111", "10001", f"10{direction}01", "10001", "11111"]
+    scene = parse_scene(make_scene(tmp_path, rows))
+
+    assert (scene.player.dir_x, scene.player.dir_y) == expected
+
+
+def test_duplicate_color(tmp_path: Path) -> None:
+    path = make_scene(tmp_path, VALID_MAP)
+    content = path.read_text(encoding="utf-8")
+    content = content.replace("C 150,190,230", "F 10,20,30\nC 150,190,230")
+    path.write_text(content, encoding="utf-8")
+
+    with pytest.raises(SceneFormatError):
+        parse_scene(path)
+
+
+def test_unknown_element(tmp_path: Path) -> None:
+    path = make_scene(tmp_path, VALID_MAP)
+    content = path.read_text(encoding="utf-8")
+    content = content.replace("F 60,60,70", "XX unknown\nF 60,60,70")
+    path.write_text(content, encoding="utf-8")
+
+    with pytest.raises(SceneFormatError):
+        parse_scene(path)
+
+
+def test_empty_line_inside_map(tmp_path: Path) -> None:
+    path = make_scene(tmp_path, VALID_MAP)
+    content = path.read_text(encoding="utf-8")
+    content = content.replace("10001\n11111", "10001\n\n11111")
+    path.write_text(content, encoding="utf-8")
+
+    with pytest.raises(SceneFormatError):
+        parse_scene(path)
