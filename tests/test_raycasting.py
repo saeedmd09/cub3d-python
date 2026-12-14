@@ -79,3 +79,11 @@ def test_ray_outside_map_raises_error() -> None:
     ]
     with pytest.raises(ValueError):
         cast_ray(open_map, 2.5, 1.5, 1.0, 0.0)
+
+
+def test_ray_hits_wall_from_non_center_position() -> None:
+    hit = cast_ray(MAP, 1.5, 2.5, 1.0, 0.0)
+    assert hit.distance == pytest.approx(2.5)
+    assert hit.side == 0
+    assert hit.map_x == 4
+    assert hit.map_y == 2
