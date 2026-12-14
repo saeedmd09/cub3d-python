@@ -2,7 +2,6 @@ import pytest
 
 from cub3d.raycasting import cast_ray
 
-
 MAP = [
     "11111",
     "10001",
