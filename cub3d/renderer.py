@@ -201,5 +201,6 @@ def run_game(scene: Scene) -> None:
             )
 
         pygame.display.flip()
+        pygame.display.set_caption(f"cub3D | FPS: {clock.get_fps():.1f}")
 
     pygame.quit()
