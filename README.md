@@ -20,5 +20,7 @@ A 3D maze game inspired by Wolfenstein 3D, built with Python and Pygame using ra
 
 ## Installation
 
+Install the dependencies:
+
 ```bash
 pip install -r requirements.txt
